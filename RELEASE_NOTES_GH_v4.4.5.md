@@ -29,7 +29,7 @@
 
 - 🍎 **Mac 版（蓝奏云，主分发）**：https://wwbfk.lanzoub.com/ikDVd423gn3c
 - 🪟 **Win 版（蓝奏云，主分发）**：https://wwbfk.lanzoub.com/iZ0Nd423go7c
-- 本页 Release 资产（备用）：`图片高速压缩_Mac_v4.4.5.zip`（macOS 二进制）+ `图片高速压缩_Win_v4.4.5.zip`（Windows 二进制）。
+- 本页 Release 资产（备用）：`StarTap-ImageCompressor_Mac_v4.4.5.zip`（macOS 二进制）+ `StarTap-ImageCompressor_Win_v4.4.5.zip`（Windows 二进制）。
 - 源码即本仓库 `v4.4.5` tag。
 
 ### 说明
