@@ -1,10 +1,12 @@
 pub mod cas;
+pub mod colorspace;
 pub mod perceptual;
 
 use anyhow::Result;
 use bytes::Bytes;
 use fast_image_resize as fr;
 use image::GenericImageView;
+use image::ImageDecoder;
 use img_parts::jpeg::Jpeg;
 use memmap2::Mmap;
 use perceptual::{FocusMode, PerceptualMetrics, PerceptualOptions};
@@ -46,7 +48,7 @@ pub enum ColorSpace {
 
 /// App 产品版本号（唯一真源）。与 lib crate 的 `version = "0.1.1"` 是两套体系，
 /// GUI 三处版本显示（关于页 / 状态栏 / 卡片标题）统一引用此常量，升版只改这里。
-pub const APP_VERSION: &str = "v4.4.4";
+pub const APP_VERSION: &str = "v4.4.5";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AppConfig {
@@ -92,6 +94,10 @@ pub struct AppConfig {
     // v4.4.1：GUI 自定义导出目录记忆（用户通过文件选择器指定的输出目录，None=默认原文件旁）
     #[serde(default)]
     pub custom_output_dir: Option<String>,
+    // v4.4.5：色彩策略（商业级默认=转 sRGB）。仅「原图/高清存档」模式可勾选保留原色域。
+    // 见 start_processing（GUI）/ to_app_config（CLI）里按用途推导 color_space 的逻辑。
+    #[serde(default = "default_keep_original_colorspace")]
+    pub keep_original_colorspace: bool,
 }
 
 fn default_usage_mode() -> String {
@@ -111,6 +117,11 @@ fn default_subsampling() -> String {
     "420".to_string()
 }
 
+fn default_keep_original_colorspace() -> bool {
+    // 默认不勾选：所有场景转 sRGB，保证社交分享/跨设备色彩准确还原
+    false
+}
+
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
@@ -122,7 +133,7 @@ impl Default for AppConfig {
             overwrite: false,
             keep_original_name: false,
             output_format: OutputFormat::Jpeg,
-            color_space: ColorSpace::KeepOriginal,
+            color_space: ColorSpace::ConvertToSRGB,
             // 摄影级优化默认关闭（保持原有行为）
             enable_sharpening: false,
             sharpening_radius: 1.0,
@@ -138,6 +149,7 @@ impl Default for AppConfig {
             output_suffix: None,
             cas_strength: 0.0,
             custom_output_dir: None,
+            keep_original_colorspace: false,
         }
     }
 }
@@ -503,7 +515,15 @@ impl Processor {
         output_path: &Path,
         extension: &str,
     ) -> Result<Option<PerceptualMetrics>> {
-        let img = load_image_safe(input_path)?;
+        let (img, src_icc) = load_image_safe(input_path)?;
+        // 色彩空间管理：仅「转 sRGB」模式介入。引擎会自动判断——源已是 sRGB/
+        // 无 ICC/ICC 畸形时逐位不变；只有 P3/Adobe RGB 等广色域才做等效 sRGB 转换。
+        let converted = self.config.color_space == ColorSpace::ConvertToSRGB;
+        let img = if converted {
+            colorspace::color_manage(img, src_icc.as_deref()).image
+        } else {
+            img
+        };
         let (width, height) = img.dimensions();
         // v4.3.1：提前判定源图是否含 alpha 通道（PNG/WebP 透明图）。JPEG 输出不支持透明，
         // 含 alpha 时把透明区域填白底（修 D4：透明 PNG→JPEG 丢透明变黑）。
@@ -745,8 +765,32 @@ impl Processor {
                     }
                 }
 
-                if extension == "jpg" || extension == "jpeg" {
-                    result_data = preserve_exif_safe(input_path, &result_data);
+                // JPEG 输出：统一处理 EXIF / ICC 标签（无论源是 jpg 还是 png/webp/tiff）。
+                // 修复两个历史 bug：
+                // ① PNG→JPG 转 sRGB 时旧逻辑只在 `extension=="jpg"` 内嵌标签，导致 sRGB 像素
+                //    却无 sRGB ICC 标签，跨浏览器/微信仍有色域歧义 → 改为按 output_ext 判断。
+                // ②「保留原色域」模式下非 jpg 源（如 P3 的 HEIC/PNG）经 preserve_exif_safe
+                //    拿不到原 ICC（它只处理 jpg 源），原广色域标签丢失 → 改为手动嵌回 src_icc。
+                if output_ext == "jpg" {
+                    let is_jpg_source = extension == "jpg" || extension == "jpeg";
+                    // 保留 EXIF/XMP：仅 jpg 源有可保留的元数据；非 jpg 源静默跳过。
+                    if is_jpg_source {
+                        result_data = preserve_exif_safe(input_path, &result_data);
+                    }
+                    // 目标 ICC 标签：
+                    // - 转 sRGB：嵌手写 sRGB profile（embed 内部会剥掉源残留广色域 ICC，防标签错配）
+                    // - 保留原色域 + 非 jpg 源：嵌回源 ICC，真正保留广色域（"原图"存档场景）
+                    // - 保留原色域 + jpg 源：preserve_exif 已把源 ICC 原样拷回，无需再嵌
+                    let target_icc: Option<Vec<u8>> = if converted {
+                        Some(colorspace::srgb_icc_profile_cached().to_vec())
+                    } else if !is_jpg_source {
+                        src_icc.as_ref().map(|c| c.to_vec())
+                    } else {
+                        None
+                    };
+                    if let Some(icc) = target_icc {
+                        result_data = colorspace::embed_jpeg_srgb_profile(&result_data, &icc);
+                    }
                 }
             }
         }
@@ -905,13 +949,17 @@ pub(crate) fn is_skin_color(r: u8, g: u8, b: u8) -> f32 {
 ///
 /// 返回值：0.0-1.0，表示图像中肤色区域的比例
 pub(crate) fn estimate_skin_ratio(image: &image::DynamicImage) -> f32 {
-    let rgba = image.to_rgba8();
+    estimate_skin_ratio_from_rgba(&image.to_rgba8())
+}
+
+/// 同上，但复用调用方已解码的 RGBA，避免重复 `to_rgba8()` 全图分配。
+pub(crate) fn estimate_skin_ratio_from_rgba(rgba: &image::RgbaImage) -> f32 {
     let (width, height) = rgba.dimensions();
 
     // 采样计算，避免全图处理影响性能
-    let sample_step = 20;
-    let mut skin_count = 0;
-    let mut total_count = 0;
+    let sample_step = 20u32;
+    let mut skin_count = 0u32;
+    let mut total_count = 0u32;
 
     for y in (0..height).step_by(sample_step as usize) {
         for x in (0..width).step_by(sample_step as usize) {
@@ -983,7 +1031,11 @@ fn should_apply_sharpening(image: &image::DynamicImage, _max_dim: u32) -> bool {
 /// 估算图像复杂度（0.0-1.0）
 /// 简单场景（天空、纯色背景）返回低值，复杂场景（纹理、细节）返回高值
 fn estimate_image_complexity(image: &image::DynamicImage) -> f32 {
-    let rgba = image.to_rgba8();
+    estimate_image_complexity_from_rgba(&image.to_rgba8())
+}
+
+/// 同上，但复用调用方已解码的 RGBA。
+fn estimate_image_complexity_from_rgba(rgba: &image::RgbaImage) -> f32 {
     let (width, height) = rgba.dimensions();
 
     // 采样 100x100 网格快速估算
@@ -1049,7 +1101,11 @@ fn is_already_sharp_enough(image: &image::DynamicImage) -> bool {
 /// 估算噪点水平（0.0-1.0）
 /// 高噪点照片（高 ISO）锐化会放大噪点
 fn estimate_noise_level(image: &image::DynamicImage) -> f32 {
-    let rgba = image.to_rgba8();
+    estimate_noise_level_from_rgba(&image.to_rgba8())
+}
+
+/// 同上，但复用调用方已解码的 RGBA。
+fn estimate_noise_level_from_rgba(rgba: &image::RgbaImage) -> f32 {
     let (width, height) = rgba.dimensions();
 
     // 在平坦区域检测噪点
@@ -1169,9 +1225,12 @@ fn compute_adaptive_cas_strength(image: &image::DynamicImage, scale: f32, max_ca
         return 0.0;
     }
 
-    let skin_ratio = estimate_skin_ratio(image);
-    let complexity = estimate_image_complexity(image);
-    let noise = estimate_noise_level(image);
+    // 商业级效率优化：原实现对肤色/复杂度/噪点各做一遍全图扫描 + 各自 to_rgba8()，
+    // 这里只解码一次、遍历一次，三项指标同批算出（算法/采样完全一致，结果零变化）。
+    let rgba = image.to_rgba8();
+    let skin_ratio = estimate_skin_ratio_from_rgba(&rgba);
+    let complexity = estimate_image_complexity_from_rgba(&rgba);
+    let noise = estimate_noise_level_from_rgba(&rgba);
     let is_portrait = skin_ratio > 0.3;
 
     // 高噪点图避免锐化（放大噪点比锐化好处更差）
@@ -1405,51 +1464,12 @@ fn generate_1d_gaussian_kernel(size: usize, sigma: f32) -> Vec<f32> {
 }
 
 // ============================================================================
-// 智能色彩空间管理（保留供未来使用）
+// 智能色彩空间管理
 // ============================================================================
-
-/// 智能色彩空间管理
-///
-/// 策略：
-/// - 长边 ≤ 3000px：统一转 sRGB（网络分享标准）
-/// - 长边 > 3000px：保持原色彩空间（专业用途）
-/// - 检测 300dpi+ 高分辨率：保持原样（印刷级）
-#[allow(dead_code)]
-fn manage_color_space(
-    image: image::DynamicImage,
-    max_dim: u32,
-    has_300dpi: bool,
-) -> image::DynamicImage {
-    // 高分辨率印刷级：完全保持原样
-    if has_300dpi || max_dim > 4000 {
-        return image;
-    }
-
-    // 网络分享级：统一转 sRGB
-    if max_dim <= 3000 {
-        // 简单转换：假设原图为 sRGB（大多数数码照片）
-        // 注：完整实现需要 ICC Profile 管理
-        return image;
-    }
-
-    // 中等尺寸：保持原样
-    image
-}
-
-/// 检测图片是否为 300dpi 或更高分辨率
-#[allow(dead_code)]
-fn is_high_resolution_dpi(input_path: &Path) -> bool {
-    // 尝试读取 EXIF 中的 DPI 信息
-    if let Ok(file) = fs::File::open(input_path) {
-        if let Ok(mmap) = unsafe { Mmap::map(&file) } {
-            // 简单判断：如果文件很大且尺寸不大，可能是高 DPI
-            if mmap.len() > 5 * 1024 * 1024 {
-                return true;
-            }
-        }
-    }
-    false
-}
+//
+// 实际实现位于 `colorspace` 模块（移植自初色 colorspace.rs）：解码时捕获 ICC
+// profile，广色域（P3 / Adobe RGB 等）自动转标准 sRGB，已是 sRGB 则逐位不变。
+// 在 `process_normal` 中由 `config.color_space == ColorSpace::ConvertToSRGB` 触发。
 
 pub fn path_self_healing(input_path: &Path) -> PathBuf {
     let path_str = input_path.to_string_lossy();
@@ -1501,30 +1521,44 @@ pub fn path_self_healing(input_path: &Path) -> PathBuf {
     input_path.to_path_buf()
 }
 
-fn load_image_safe(input_path: &Path) -> Result<image::DynamicImage> {
+fn load_image_safe(input_path: &Path) -> Result<(image::DynamicImage, Option<Vec<u8>>)> {
     // 注意: 调用者(process_image)已做 path_self_healing,此处直接用输入路径,
     // 避免重复 stat 调用
-    if let Ok(img) = load_image_mmap(input_path) {
-        return Ok(img);
+    if let Ok(res) = load_image_mmap(input_path) {
+        return Ok(res);
     }
 
-    image::open(input_path).map_err(|e| anyhow::anyhow!("Failed to load image: {}", e))
+    image::open(input_path)
+        .map(|img| (img, None))
+        .map_err(|e| anyhow::anyhow!("Failed to load image: {}", e))
 }
 
-fn load_image_mmap(input_path: &Path) -> Result<image::DynamicImage> {
+fn load_image_mmap(input_path: &Path) -> Result<(image::DynamicImage, Option<Vec<u8>>)> {
     let file = fs::File::open(input_path)?;
     let file_size = file.metadata()?.len();
 
     if file_size > 200 * 1024 * 1024 {
         let mmap = unsafe { Mmap::map(&file)? };
-        return image::load_from_memory(&mmap)
-            .map_err(|e| anyhow::anyhow!("Failed to decode with mmap: {}", e));
+        return load_via_reader(std::io::Cursor::new(mmap));
     }
 
     drop(file);
     let bytes = fs::read(input_path)?;
-    image::load_from_memory(&bytes)
-        .map_err(|e| anyhow::anyhow!("Failed to decode from memory: {}", e))
+    load_via_reader(std::io::Cursor::new(bytes))
+}
+
+/// 通过 `ImageReader` 解码并**同时捕获 ICC profile**（色彩空间管理的输入）。
+/// 大文件用 mmap、常规文件用内存字节，二者都包成 `Cursor` 走同一解码路径。
+/// `image::ImageReader` 要求 `R: BufRead + Seek`（`Cursor<Vec<u8>>` / `Cursor<Mmap>` 均满足）。
+fn load_via_reader<R: std::io::Read + std::io::BufRead + std::io::Seek>(
+    reader: R,
+) -> Result<(image::DynamicImage, Option<Vec<u8>>)> {
+    let reader = image::ImageReader::new(reader).with_guessed_format()?;
+    let mut decoder = reader.into_decoder()?;
+    // image 0.25：`icc_profile()` 返回 `Result<Option<Vec<u8>>, _>`。
+    let icc = decoder.icc_profile().ok().flatten();
+    let img = image::DynamicImage::from_decoder(decoder)?;
+    Ok((img, icc))
 }
 
 /// v4.3.1（修 D4）：把 RGBA 图像按白底合成转 RGB。

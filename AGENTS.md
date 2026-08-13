@@ -197,7 +197,7 @@ AI 调用前可用 `--capabilities` 获取当前版本支持的完整参数 sche
 | `--exclude` | Glob 排除模式，如 `*thumb*` |
 | `--flatten` | 输出时拍平目录结构 |
 | `--enable-sharpening` | 启用智能自适应锐化 |
-| `--color-space` | `keep` / `srgb` |
+| `--color-space` | `keep` / `s-rgb` |
 | `-q / --quiet` | 静默模式 |
 | `--force` | 强制重压（默认幂等续跑，输出已存在则跳过） |
 | `--jsonl` | 流式 JSONL：逐行 JSON + 末尾汇总信封 |
@@ -216,11 +216,17 @@ AI 调用前可用 `--capabilities` 获取当前版本支持的完整参数 sche
 - **stderr 分级日志**：日志走 stderr，统一前缀 `[INFO]` / `[WARN]` / `[ERROR]`；stdout 只放 JSON / JSONL 数据，互不污染，AI 可零分支解析。
 - **环境自检（`--self-check`）**：内置生成测试图 → 完整压缩管线 → 逐项校验（pipeline / output_size / decode_output）→ 输出健康报告。接入新机器/新版本前先跑一遍验证二进制健康。
 
-> 当前版本：**v4.4.4**（schema_version `1.0` 信封 / `1.1` capabilities）。AI 接入前建议先 `--capabilities` 探测，再 `--self-check` 验证。
+> 当前版本：**v4.4.5**（schema_version `1.0` 信封 / `1.1` capabilities）。AI 接入前建议先 `--capabilities` 探测，再 `--self-check` 验证。
+
+## v4.4.5 色彩管理（AI 接入要点）
+
+- **色彩默认值（v4.4.5 起）**：所有场景默认转标准 sRGB；仅「高清存档」模式勾选「保留原色域」才保留广色域。`color_space` 字段（AI / JSON，取值 `"keep"` / `"srgb"`）与 `--color-space` 旗标（CLI，取值 `keep` / `s-rgb`）含义一致：`keep`（保持原色域，逐位不变）/ `srgb`（自动把 P3 / Adobe RGB 等广色域转成准确 sRGB 再压）。
+- 社交平台预设（wechat / xhs / ig）仍默认强制 sRGB——即使用 JSON 显式传 `"color_space":"keep"` 配合平台，也会以平台预设为准，确保发圈不发灰。
+- 转 sRGB 模式导出的 JPEG 会内嵌标准 sRGB ICC 配置，下游不再误判色域。
 
 ## 下载
 
 - 国内蓝奏云镜像（推荐，下载更快）：
   - 🍎 Mac：https://wwbfk.lanzoub.com/iRrs340cdfrc
   - 🪟 Win：https://wwbfk.lanzoub.com/iCsRs40cdgqh
-- GitHub Release（备用）：https://github.com/cscb603/StarTap-Image-Shrinking-Tool/releases/tag/v4.4.4
+- GitHub Release（备用）：https://github.com/cscb603/StarTap-Image-Shrinking-Tool/releases/tag/v4.4.5

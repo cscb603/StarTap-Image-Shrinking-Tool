@@ -27,7 +27,8 @@ use crate::cli::apply_platform_preset;
 use crate::runner::{collect_images, is_large_image, is_supported_image, load_config, save_config};
 use xtap_compress::perceptual::{FocusMode, PerceptualOptions, QuantMode};
 use xtap_compress::{
-    app_config_to_process_config, AppConfig, OutputFormat, ProcessMode, Processor, APP_VERSION,
+    app_config_to_process_config, AppConfig, ColorSpace, OutputFormat, ProcessMode, Processor,
+    APP_VERSION,
 };
 
 #[allow(dead_code)]
@@ -329,6 +330,17 @@ impl ImageCompressorApp {
                 config.mode = ProcessMode::Custom;
             }
         }
+
+        // 色彩策略（商业级默认：所有场景转标准 sRGB，保证跨设备/社交平台色彩准确还原原图）：
+        // - social / custom：恒为 ConvertToSRGB（避免 P3 / Adobe RGB 在微信/浏览器偏色）
+        // - archive（原图/原尺寸）：默认也转 sRGB；仅当用户勾选「保留原色域」时保留广色域
+        config.color_space = if config.usage_mode == "archive" && config.keep_original_colorspace {
+            ColorSpace::KeepOriginal
+        } else {
+            ColorSpace::ConvertToSRGB
+        };
+        // 同步回 UI 状态（已无手动色彩下拉，此处为自洽镜像，安全）
+        self.config.color_space = config.color_space;
 
         // 画质模式：max(画质优先=apply_platform_preset设CAS) / perceptual(小而美=感知USM) / normal(普通)
         // 仅 perceptual 在此激活感知管线；max 通过 apply_platform_preset 控制 CAS 强度，archive 始终不介入。
@@ -951,9 +963,34 @@ impl eframe::App for ImageCompressorApp {
                                         "archive" => {
                                             ui.label(
                                                 egui::RichText::new(
-                                                    "保持原尺寸 · 最高画质 Q100 · 不限体积 · 保留原色域与 EXIF",
+                                                    "保持原尺寸 · 最高画质 Q100 · 不限体积 · 默认转 sRGB（跨设备准确）",
                                                 )
                                                 .size(11.0)
+                                                .color(egui::Color32::from_rgb(148, 163, 184)),
+                                            );
+                                            ui.add_space(4.0);
+                                            ui.horizontal(|ui| {
+                                                let mut keep = self.config.keep_original_colorspace;
+                                                let label_color = if keep {
+                                                    egui::Color32::from_rgb(37, 99, 235)
+                                                } else {
+                                                    egui::Color32::from_rgb(71, 85, 105)
+                                                };
+                                                ui.checkbox(
+                                                    &mut keep,
+                                                    egui::RichText::new(
+                                                        "保留原色域（P3 / Adobe RGB 不转换，原样保留广色域）",
+                                                    )
+                                                    .color(label_color),
+                                                );
+                                                self.config.keep_original_colorspace = keep;
+                                            });
+                                            ui.add_space(2.0);
+                                            ui.label(
+                                                egui::RichText::new(
+                                                    "不勾选：自动转标准 sRGB，社交分享/跨设备色彩一致；勾选：保留相机原广色域（仅本机/专业软件可正确显示）",
+                                                )
+                                                .size(10.5)
                                                 .color(egui::Color32::from_rgb(148, 163, 184)),
                                             );
                                         }
@@ -1235,20 +1272,13 @@ impl eframe::App for ImageCompressorApp {
                                         }
                                     });
 
-                                    ui.horizontal(|ui| {
-                                        ui.label(
-                                            egui::RichText::new("色彩空间:")
-                                                .size(12.0)
-                                                .color(egui::Color32::GRAY),
-                                        );
-                                        ui.label(
-                                            egui::RichText::new(
-                                                "≤3000px 自动转 sRGB，>3000px 保持原色域",
-                                            )
-                                            .size(11.0)
-                                            .color(egui::Color32::GRAY),
-                                        );
-                                    });
+                                    ui.label(
+                                        egui::RichText::new(
+                                            "🎨 色彩：自动转标准 sRGB（P3 / Adobe RGB 广色域自动校正，分享不偏色）；「高清存档」可勾选保留原色域",
+                                        )
+                                        .size(11.0)
+                                        .color(egui::Color32::from_rgb(148, 163, 184)),
+                                    );
                                 });
                             });
                     }

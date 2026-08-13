@@ -117,7 +117,7 @@ pub struct Cli {
     #[arg(long)]
     pub preserve_high_frequency: bool,
 
-    #[arg(long, value_enum, default_value = "keep")]
+    #[arg(long, value_enum, default_value = "s-rgb")]
     pub color_space: CliColorSpace,
 
     /// 强制重压：即使目标输出文件已存在也重新压缩（默认已存在则跳过，幂等续跑）
@@ -644,7 +644,7 @@ pub fn build_capabilities() -> Capabilities {
         "sharpening_amount": 0.8,
         "use_custom_quantization": false,
         "preserve_high_frequency": false,
-        "color_space": "keep",
+        "color_space": "srgb",
         "recursive": true,
         "include_pattern": null,
         "exclude_pattern": null,
@@ -683,7 +683,7 @@ pub fn build_capabilities() -> Capabilities {
                 "sharpening_amount": {"type": "number", "default": 0.8, "description": "锐化强度"},
                 "use_custom_quantization": {"type": "boolean", "default": false, "description": "使用自定义量化表"},
                 "preserve_high_frequency": {"type": "boolean", "default": false, "description": "保留高频细节"},
-                "color_space": {"type": "string", "enum": ["keep", "srgb"], "default": "keep", "description": "色彩空间处理"},
+                "color_space": {"type": "string", "enum": ["keep", "srgb"], "default": "srgb", "description": "色彩空间处理"},
                 "recursive": {"type": "boolean", "default": true, "description": "目录递归处理子目录"},
                 "include_pattern": {"type": "string", "default": null, "description": "包含的 Glob 模式，如 *.jpg,*.png"},
                 "exclude_pattern": {"type": "string", "default": null, "description": "排除的 Glob 模式，如 *thumb*"},
@@ -900,7 +900,7 @@ pub fn build_capabilities() -> Capabilities {
                 name: "--color-space".into(),
                 short: None,
                 kind: "STRING".into(),
-                default: "keep".into(),
+                default: "srgb".into(),
                 description: "色彩空间".into(),
                 available_values: Some(vec!["keep".into(), "srgb".into()]),
             },
@@ -1131,6 +1131,8 @@ impl Cli {
             cas_strength: 0.0,
             // v4.4.1：CLI 不持久化自定义导出目录；GUI 专用
             custom_output_dir: None,
+            // v4.4.5：CLI 无「保留原色域」开关，默认走标准 sRGB 转换（跨设备/分享准确）
+            keep_original_colorspace: false,
         };
         // 平台预设自动填长边/体积/Q 并强制 sRGB（§2）。显式 --target-budget-kb 覆盖预设体积线。
         // --usage-mode social 但没给 --platform 时按默认 wechat 预设（与 GUI 默认一致）。
