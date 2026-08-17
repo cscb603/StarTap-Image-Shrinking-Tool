@@ -9,6 +9,7 @@
 //! 无参数 → GUI；有参数 → CLI/JSON（--capabilities / --self-check / --json-in 优先）。
 
 mod cli;
+mod crash_report;
 mod gui;
 mod runner;
 
@@ -34,6 +35,9 @@ fn fix_windows_console() {} // no-op on non-Windows
 fn main() -> Result<()> {
     // Windows 终端 UTF-8 编码修正（首行执行，避免中文 log 乱码）
     fix_windows_console();
+
+    // 启动崩溃兜底（弹窗 + 启动失败日志.txt + panic hook），必须在 run_gui 之前
+    crash_report::install();
 
     // 用 args_os 判断,避免 Windows 上含非 UTF-8 路径时 panic
     if std::env::args_os().count() > 1 {
@@ -65,5 +69,11 @@ fn main() -> Result<()> {
     }
 
     // 无参数 → 人类 GUI
-    gui::run_gui()
+    if let Err(err) = gui::run_gui() {
+        // release 是 windows_subsystem="windows"，Err 默认静默消失 = 双击没反应。
+        // 这里兜底：写《启动失败日志.txt》+ Windows 弹人话提示，让"打不开"变可诊断。
+        crash_report::report_error(&err);
+        return Err(err);
+    }
+    Ok(())
 }
