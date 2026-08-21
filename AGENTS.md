@@ -216,19 +216,20 @@ AI 调用前可用 `--capabilities` 获取当前版本支持的完整参数 sche
 - **stderr 分级日志**：日志走 stderr，统一前缀 `[INFO]` / `[WARN]` / `[ERROR]`；stdout 只放 JSON / JSONL 数据，互不污染，AI 可零分支解析。
 - **环境自检（`--self-check`）**：内置生成测试图 → 完整压缩管线 → 逐项校验（pipeline / output_size / decode_output）→ 输出健康报告。接入新机器/新版本前先跑一遍验证二进制健康。
 
-> 当前版本：**v4.4.6**（schema_version `1.0` 信封 / `1.1` capabilities）。AI 接入前建议先 `--capabilities` 探测，再 `--self-check` 验证。
+> 当前版本：**v4.4.7**（schema_version `1.0` 信封 / `1.1` capabilities）。AI 接入前建议先 `--capabilities` 探测，再 `--self-check` 验证。
 >
-> v4.4.6 重点：**老电脑兼容**。GUI 启动失败不再静默退出——会弹人话提示并在 exe 同目录写《启动失败日志.txt》（含 eframe 两次 GL 失败的 error chain + panic）。包内附「拖图片到我-压缩.bat」，走 CLI 零 GL 依赖路径，老显卡机器也能压。
+> v4.4.7 重点：**感知优先（小而美）画质档正式进 GUI**。社交分享 / 自定义模式的「画质」下拉选「小而美 · 感知优先」即启用感知压缩（MssimTuned 感知量化表 + 显著性锐化 + 智能降噪）——同等质量参数下体积显著更小、同等体积观感更自然；命令行 `--quality-mode perceptual --json` 可读 `ssim_vs_source` 量化佐证。
+> 同时继承 v4.4.6 的**老电脑兼容**兜底：GUI 启动失败弹人话提示 + 写《启动失败日志.txt》（含 eframe 两次 GL 失败 error chain + panic），包内附「拖图片到我-压缩.bat」走 CLI 零 GL 依赖路径。
 
-## v4.4.6 色彩管理（AI 接入要点）
+## v4.4.7 色彩管理（AI 接入要点）
 
-- **色彩默认值（v4.4.5 起，v4.4.6 不变）**：所有场景默认转标准 sRGB；仅「高清存档」模式勾选「保留原色域」才保留广色域。`color_space` 字段（AI / JSON，取值 `"keep"` / `"srgb"`）与 `--color-space` 旗标（CLI，取值 `keep` / `s-rgb`）含义一致：`keep`（保持原色域，逐位不变）/ `srgb`（自动把 P3 / Adobe RGB 等广色域转成准确 sRGB 再压）。
+- **色彩默认值（v4.4.5 起，v4.4.7 不变）**：所有场景默认转标准 sRGB；仅「高清存档」模式勾选「保留原色域」才保留广色域。`color_space` 字段（AI / JSON，取值 `"keep"` / `"srgb"`）与 `--color-space` 旗标（CLI，取值 `keep` / `s-rgb`）含义一致：`keep`（保持原色域，逐位不变）/ `srgb`（自动把 P3 / Adobe RGB 等广色域转成准确 sRGB 再压）。
 - 社交平台预设（wechat / xhs / ig）仍默认强制 sRGB——即使用 JSON 显式传 `"color_space":"keep"` 配合平台，也会以平台预设为准，确保发圈不发灰。
 - 转 sRGB 模式导出的 JPEG 会内嵌标准 sRGB ICC 配置，下游不再误判色域。
 
 ## 下载
 
-- 国内蓝奏云镜像（推荐，下载更快；4.4.6 链接待上传后替换，暂沿用 4.4.5 文件）：
+- 国内蓝奏云镜像（推荐，下载更快；4.4.7 链接待上传后替换，暂沿用 4.4.5 文件）：
   - 🍎 Mac：https://wwbfk.lanzoub.com/ikDVd423gn3c
   - 🪟 Win：https://wwbfk.lanzoub.com/iZ0Nd423go7c
-- GitHub Release（备用）：https://github.com/cscb603/StarTap-Image-Shrinking-Tool/releases/tag/v4.4.6
+- GitHub Release（备用）：https://github.com/cscb603/StarTap-Image-Shrinking-Tool/releases/tag/v4.4.7

@@ -6,8 +6,9 @@
 //! - 显著性掩码加权 USM 锐化（P1，复用 lib 的高斯模糊与肤色保护）
 //! - 灰度 SSIM / PSNR（P1，验收指标）
 //!
-//! 铁律：本模块只被 CLI/AI 通路引用（ProcessConfig.perceptual = Some），
-//! GUI 通路恒为 None，行为 100% 保持 v4.1.0。
+//! 铁律（已更新 v4.4.7）：本模块既被 CLI/AI 通路引用（ProcessConfig.perceptual = Some），
+//! 也被 GUI 通路激活——GUI 在 quality_mode == "perceptual"（画质下拉选「小而美·感知优先」）时，
+//! 由 gui.rs start_processing 注入 PerceptualOptions。GUI 路径与 CLI 走同一套引擎感知管线。
 
 use image::{DynamicImage, ImageBuffer, Rgba};
 use rayon::prelude::*;

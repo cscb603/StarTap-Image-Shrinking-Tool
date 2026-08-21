@@ -230,7 +230,7 @@ impl ImageCompressorApp {
     }
 
     /// 打开输出目录（去重版）：同一目录本轮已打开过则跳过，避免重复弹出 Finder/资源管理器窗口。
-    /// 调用点：① 处理完成自动打开；② 底部「📂 打开输出文件夹」按钮。
+    /// 调用点：① 处理完成自动打开；② 底部「打开输出文件夹」按钮。
     /// 注：跨平台无法可靠查询「某目录窗口是否已开」，这里用去重标记保证「本轮同一目录最多开一次」。
     fn open_output_dir(&mut self) {
         // 自定义导出目录优先；否则取首个文件的父目录（默认输出到原文件旁）
@@ -564,7 +564,7 @@ impl eframe::App for ImageCompressorApp {
                 ui.vertical_centered(|ui| {
                     ui.horizontal(|ui| {
                         ui.add_space((ui.available_width() - 240.0) / 2.0);
-                        ui.label(egui::RichText::new("📸").size(32.0));
+                        ui.label(egui::RichText::new("★").size(32.0));
                         ui.add_space(10.0);
                         ui.label(
                             egui::RichText::new("图片高速压缩")
@@ -600,7 +600,7 @@ impl eframe::App for ImageCompressorApp {
                             let status_text = if self.stop_requested {
                                 "正在优雅停止…当前图片处理完即停".to_string()
                             } else {
-                                format!("✨ 正在为你提升画质 · 已处理 {} 个", self.processed_count)
+                                format!("正在为你提升画质 · 已处理 {} 个", self.processed_count)
                             };
                             ui.label(
                                 egui::RichText::new(status_text)
@@ -637,7 +637,7 @@ impl eframe::App for ImageCompressorApp {
                         if self.stopped {
                             ui.label(
                                 egui::RichText::new(format!(
-                                    "⏸ 已停止 | 完成 {} 个（已输出图片全部保留）",
+                                    "已停止 | 完成 {} 个（已输出图片全部保留）",
                                     self.success_count
                                 ))
                                 .size(14.0)
@@ -647,7 +647,7 @@ impl eframe::App for ImageCompressorApp {
                         } else if self.processed_count > 0 {
                             ui.label(
                                 egui::RichText::new(format!(
-                                    "✨ 处理完成 | 成功 {} 个 | 共 {} 个",
+                                    "处理完成 | 成功 {} 个 | 共 {} 个",
                                     self.success_count, self.processed_count
                                 ))
                                 .size(14.0)
@@ -657,7 +657,7 @@ impl eframe::App for ImageCompressorApp {
                         } else {
                             ui.label(
                                 egui::RichText::new(format!(
-                                    "✨ 准备就绪，待处理 {} 个文件",
+                                    "准备就绪，待处理 {} 个文件",
                                     self.files.len()
                                 ))
                                 .size(14.0)
@@ -733,7 +733,7 @@ impl eframe::App for ImageCompressorApp {
                                     let quality_label =
                                         match self.config.quality_mode.as_str() {
                                             "max" => "画质优先",
-                                            "perceptual" => "小而美",
+                                            "perceptual" => "小而美 · 感知优先",
                                             _ => "普通",
                                         };
                                     let summary = if self.config.usage_mode == "social" {
@@ -767,7 +767,7 @@ impl eframe::App for ImageCompressorApp {
                                 ui.vertical(|ui| {
                                     ui.horizontal(|ui| {
                                         ui.label(
-                        egui::RichText::new(format!("✨ 画质优先 {}", APP_VERSION))
+                        egui::RichText::new(format!("画质优先 {}", APP_VERSION))
                             .strong()
                             .color(egui::Color32::from_rgb(37, 99, 235)),
                                         );
@@ -820,7 +820,7 @@ impl eframe::App for ImageCompressorApp {
                                             ui,
                                             self.config.usage_mode == "social",
                                             card_w,
-                                            "📤 社交分享",
+                                            "社交分享",
                                             "按平台压到最优体积",
                                         )
                                         .clicked()
@@ -831,7 +831,7 @@ impl eframe::App for ImageCompressorApp {
                                             ui,
                                             self.config.usage_mode == "archive",
                                             card_w,
-                                            "💎 高清存档",
+                                            "高清存档",
                                             "不缩放 · 最高画质",
                                         )
                                         .clicked()
@@ -842,7 +842,7 @@ impl eframe::App for ImageCompressorApp {
                                             ui,
                                             self.config.usage_mode == "custom",
                                             card_w,
-                                            "⚙️ 自定义",
+                                            "自定义",
                                             "高级参数自由调",
                                         )
                                         .clicked()
@@ -923,7 +923,7 @@ impl eframe::App for ImageCompressorApp {
                                                     if self.config.quality_mode == "max" {
                                                         "画质优先 (推荐)"
                                                     } else if self.config.quality_mode == "perceptual" {
-                                                        "小而美"
+                                                        "小而美 · 感知优先"
                                                     } else {
                                                         "普通"
                                                     };
@@ -942,7 +942,7 @@ impl eframe::App for ImageCompressorApp {
                                                         ui.selectable_value(
                                                             &mut self.config.quality_mode,
                                                             "perceptual".to_string(),
-                                                            "小而美",
+                                                            "小而美 · 感知优先",
                                                         );
                                                         ui.selectable_value(
                                                             &mut self.config.quality_mode,
@@ -1006,7 +1006,7 @@ impl eframe::App for ImageCompressorApp {
                                                     if self.config.quality_mode == "max" {
                                                         "画质优先 (推荐)"
                                                     } else if self.config.quality_mode == "perceptual" {
-                                                        "小而美 (推荐)"
+                                                        "小而美 · 感知优先"
                                                     } else {
                                                         "普通"
                                                     };
@@ -1031,11 +1031,18 @@ impl eframe::App for ImageCompressorApp {
                                                             self.config.cas_strength = 0.35;
                                                             self.config.custom_target_kb = 0;
                                                         }
-                                                        ui.selectable_value(
-                                                            &mut self.config.quality_mode,
-                                                            "perceptual".to_string(),
-                                                            "小而美 (推荐)",
-                                                        );
+                                                        if ui
+                                                            .selectable_value(
+                                                                &mut self.config.quality_mode,
+                                                                "perceptual".to_string(),
+                                                                "小而美 · 感知优先",
+                                                            )
+                                                            .clicked()
+                                                        {
+                                                            // 感知优先旨在"保证质量下最小"，托底质量避免默认 85 压出激进小图
+                                                            self.config.custom_quality =
+                                                                self.config.custom_quality.max(92);
+                                                        }
                                                         ui.selectable_value(
                                                             &mut self.config.quality_mode,
                                                             "normal".to_string(),
@@ -1048,6 +1055,14 @@ impl eframe::App for ImageCompressorApp {
                                                         "长边/质量/目标大小在「自定义参数」面板设置",
                                                     )
                                                     .size(11.0)
+                                                    .color(egui::Color32::from_rgb(148, 163, 184)),
+                                                );
+                                                ui.add_space(2.0);
+                                                ui.label(
+                                                    egui::RichText::new(
+                                                        "选「小而美·感知优先」= 感知量化表+显著性锐化+智能降噪：同体积更耐看、同画质更小",
+                                                    )
+                                                    .size(10.5)
                                                     .color(egui::Color32::from_rgb(148, 163, 184)),
                                                 );
                                             });
@@ -1249,7 +1264,7 @@ impl eframe::App for ImageCompressorApp {
 
                                     // 摄影级优化选项
                                     ui.label(
-                                        egui::RichText::new("📷 摄影级优化")
+                                        egui::RichText::new("摄影级优化")
                                             .size(14.0)
                                             .strong()
                                             .color(egui::Color32::from_rgb(37, 99, 235)),
@@ -1262,7 +1277,7 @@ impl eframe::App for ImageCompressorApp {
                                         self.config.enable_sharpening = sharpening;
 
                                         if ui
-                                            .button("ℹ️")
+                                            .button("?")
                                             .on_hover_text(
                                                 "根据图片尺寸和内容智能锐化，避免过度处理",
                                             )
@@ -1274,7 +1289,7 @@ impl eframe::App for ImageCompressorApp {
 
                                     ui.label(
                                         egui::RichText::new(
-                                            "🎨 色彩：自动转标准 sRGB（P3 / Adobe RGB 广色域自动校正，分享不偏色）；「高清存档」可勾选保留原色域",
+                                            "色彩：自动转标准 sRGB（P3 / Adobe RGB 广色域自动校正，分享不偏色）；「高清存档」可勾选保留原色域",
                                         )
                                         .size(11.0)
                                         .color(egui::Color32::from_rgb(148, 163, 184)),
@@ -1329,7 +1344,7 @@ impl eframe::App for ImageCompressorApp {
                         ui.painter().text(
                             rect.center(),
                             egui::Align2::CENTER_CENTER,
-                            "🔍 正在扫描文件…（量大请稍候）",
+                            "正在扫描文件…（量大请稍候）",
                             egui::FontId::proportional(13.0),
                             egui::Color32::from_rgb(100, 116, 139),
                         );
@@ -1337,7 +1352,7 @@ impl eframe::App for ImageCompressorApp {
                         ui.allocate_new_ui(egui::UiBuilder::new().max_rect(rect), |ui| {
                             ui.vertical_centered(|ui| {
                                 ui.add_space(40.0);
-                                ui.label(egui::RichText::new("📥").size(40.0));
+                                ui.label(egui::RichText::new("↓").size(40.0));
                                 ui.add_space(8.0);
                                 ui.label(
                                     egui::RichText::new("拖入图片或文件夹，放开即自动开始")
@@ -1432,15 +1447,15 @@ impl eframe::App for ImageCompressorApp {
                             });
                         }
                     } else {
-                        if !self.files.is_empty() && ui.button("🚀 开始压缩").clicked() {
+                        if !self.files.is_empty() && ui.button("▶ 开始压缩").clicked() {
                             self.start_processing();
                         }
 
                         if !self.files.is_empty() && self.success_count > 0 {
                             ui.add_space(10.0);
                             ui.horizontal(|ui| {
-                                ui.label(format!("✅ 成功处理 {} 个文件", self.success_count));
-                                if ui.button("📂 打开输出文件夹").clicked() {
+                                ui.label(format!("✓ 成功处理 {} 个文件", self.success_count));
+                                if ui.button("打开输出文件夹").clicked() {
                                     self.open_output_dir();
                                 }
                             });
@@ -1452,7 +1467,7 @@ impl eframe::App for ImageCompressorApp {
                         ui.add_space(6.0);
                         ui.separator();
                         ui.label(
-                            egui::RichText::new(format!("📋 文件列表（{} 个）", self.files.len()))
+                            egui::RichText::new(format!("文件列表（{} 个）", self.files.len()))
                                 .size(13.0)
                                 .strong()
                                 .color(egui::Color32::from_rgb(30, 41, 59)),
@@ -1468,11 +1483,11 @@ impl eframe::App for ImageCompressorApp {
                                         .map(|s| s.to_string_lossy().to_string())
                                         .unwrap_or_else(|| item.path.to_string_lossy().to_string());
                                     let (icon, color) = if !item.processed {
-                                        ("⏳", egui::Color32::GRAY)
+                                        ("·", egui::Color32::GRAY)
                                     } else if item.success {
-                                        ("✅", egui::Color32::from_rgb(22, 163, 74))
+                                        ("✓", egui::Color32::from_rgb(22, 163, 74))
                                     } else {
-                                        ("❌", egui::Color32::from_rgb(220, 38, 38))
+                                        ("×", egui::Color32::from_rgb(220, 38, 38))
                                     };
                                     let row = ui.horizontal(|ui| {
                                         ui.label(egui::RichText::new(icon).color(color));
@@ -1505,7 +1520,7 @@ impl eframe::App for ImageCompressorApp {
                     ui.vertical_centered(|ui| {
                         ui.add_space(10.0);
                         ui.label(
-                            egui::RichText::new("📸 图片高速压缩工具")
+                            egui::RichText::new("图片高速压缩工具")
                                 .size(20.0)
                                 .strong(),
                         );

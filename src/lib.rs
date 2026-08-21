@@ -48,7 +48,7 @@ pub enum ColorSpace {
 
 /// App 产品版本号（唯一真源）。与 lib crate 的 `version = "0.1.1"` 是两套体系，
 /// GUI 三处版本显示（关于页 / 状态栏 / 卡片标题）统一引用此常量，升版只改这里。
-pub const APP_VERSION: &str = "v4.4.6";
+pub const APP_VERSION: &str = "v4.4.7";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AppConfig {
@@ -169,7 +169,8 @@ pub struct ProcessConfig {
     pub enable_sharpening: bool,
     pub sharpening_radius: f32,
     pub sharpening_amount: f32,
-    /// v4.2.0-exp 感知压缩选项：None = 完全走 v4.1.0 旧路径（GUI 恒为 None）
+    /// v4.2.0-exp 感知压缩选项：None = 完全走 v4.1.0 旧路径；
+    /// GUI 在 quality_mode=="perceptual"（画质下拉「小而美·感知优先」）时由 gui.rs 注入 Some(...)。
     pub perceptual: Option<PerceptualOptions>,
     // v4.3.0：色彩子采样（照片 420 / 截图 444 / 平衡 422）
     pub subsampling: String,
