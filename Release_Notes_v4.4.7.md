@@ -61,7 +61,7 @@
 - `图片高速压缩_Mac_v4.4.7.zip`（含 .app + 四份说明文档）
 - `图片高速压缩_源码_v4.4.7.zip`（纯净源码）
 
-下载：蓝奏云（国内推荐）Mac · Win ｜ GitHub Release（备用）v4.4.7
+下载：蓝奏云（国内推荐）｜ 🍎 Mac：https://wwbfk.lanzoub.com/ipFko43sfrmf ｜ 🪟 Win：https://wwbfk.lanzoub.com/iBByf43sfqhe ｜ GitHub Release（备用）v4.4.7
 
 ---
 
