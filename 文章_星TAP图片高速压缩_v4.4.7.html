@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星TAP 图片高速压缩 v4.4.7：又小又清晰</title>
+<style>
+  :root{
+    --paper:#FAFBFC; --ink:#1A2B3C; --mist:#6B8CAE; --line:#B8C9D9;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+    line-height:1.85; font-size:16.5px; font-weight:400;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:780px; margin:0 auto; padding:56px 28px 80px;}
+  header{border-bottom:1px solid var(--line); padding-bottom:28px; margin-bottom:36px;}
+  h1{font-size:30px; font-weight:700; letter-spacing:.5px; line-height:1.35; margin-bottom:12px;}
+  .sub{color:var(--mist); font-size:15px; font-weight:400; letter-spacing:1px;}
+  h2{
+    font-size:21px; font-weight:700; margin:46px 0 16px; padding-left:14px;
+    border-left:4px solid var(--mist); letter-spacing:.5px;
+  }
+  h3{font-size:17px; font-weight:700; margin:26px 0 10px; color:var(--ink);}
+  p{margin:12px 0;}
+  .lead{font-size:17.5px; color:var(--ink); margin:18px 0 8px;}
+  img{
+    width:100%; border:1px solid var(--line); border-radius:10px;
+    margin:22px 0; display:block; background:#fff;
+  }
+  .tag{
+    display:inline-block; font-size:12.5px; font-weight:500; letter-spacing:1px;
+    color:var(--mist); border:1px solid var(--line); border-radius:20px;
+    padding:2px 12px; margin-right:8px;
+  }
+  .note{
+    border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:16px 0;
+    background:#fff;
+  }
+  .note.bai{border-left:4px solid var(--mist);}
+  .note.pro{border-left:4px solid var(--ink);}
+  .note .lab{font-size:12.5px; font-weight:700; letter-spacing:1px; display:block; margin-bottom:6px;}
+  .note.bai .lab{color:var(--mist);}
+  .note.pro .lab{color:var(--ink);}
+  ul{margin:10px 0 10px 22px;}
+  li{margin:7px 0;}
+  .kbd{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13.5px;
+    background:#fff; border:1px solid var(--line); border-radius:6px; padding:1px 7px; color:var(--ink);
+  }
+  .dl{
+    border:1px solid var(--mist); border-radius:12px; padding:20px 22px; margin:30px 0;
+    background:#fff;
+  }
+  .dl a{color:var(--mist); font-weight:700; text-decoration:none; border-bottom:1px solid var(--line);}
+  .dl a:hover{border-bottom-color:var(--mist);}
+  .foot{margin-top:48px; padding-top:22px; border-top:1px solid var(--line); color:var(--mist); font-size:13.5px; letter-spacing:.5px;}
+  strong{font-weight:700;}
+  .mist{color:var(--mist);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>星TAP 图片高速压缩 v4.4.7<br>又小，又清晰</h1>
+    <div class="sub">小白上手 · 内行也挑不出毛病 · Mac / Win 原生</div>
+  </header>
+
+  <img src="./assets/article-447/01-cover.png" alt="又小又清晰">
+
+  <p class="lead">说人话：这是一个把照片<strong>压小、但尽量不糊</strong>的本地小工具。拖进去，选个档，出来一张体积只有原来的几分之一、发微信 / 朋友圈 / 小红书照样清楚的照片。</p>
+
+  <h2>一、它能干嘛</h2>
+  <p>你手机一张照片动辄 3–8 MB，发聊天、传网页、做公众号，太大就慢、还容易被平台二次压缩得更糊。这个工具干一件事：</p>
+  <ul>
+    <li><strong>一键缩小体积</strong>——默认把长边收到 1080px（屏幕 / 手机看完全够），体积通常降到原来的 1/5～1/10。</li>
+    <li><strong>尽量保住清晰度</strong>——不是简单「画质拉低」，而是用更聪明的编码，让眼睛在意的细节留着、不敏感的砍掉。</li>
+    <li><strong>本地处理、不上传</strong>——照片不出你电脑，隐私照片放心压。</li>
+    <li><strong>跨平台</strong>——Mac 和 Windows 都有原生版，不用装一堆运行库。</li>
+  </ul>
+
+  <h2>二、v4.4.7 新在哪（这次为啥值得更新）</h2>
+
+  <h3>1. 「小而美 · 感知优先」正式进界面</h3>
+  <img src="./assets/article-447/02-perceptual.png" alt="同体积，谁更清楚">
+  <p>以前「感知压缩」藏在高级选项里，这次做成下拉里一个明明白白的档位：<strong>同样压到很小，它比普通压缩清楚得多</strong>。</p>
+  <div class="note bai">
+    <span class="lab">小白说</span>
+    选「小而美」就对了——同样一张图，别人压完发糊，你这张还清楚，体积还更小。
+  </div>
+  <div class="note pro">
+    <span class="lab">内行看</span>
+    底层是 <strong>MssimTuned 感知量化表</strong> + 显著性锐化 + 智能降噪：用 SSIM 类感知指标决定「哪里的码率该省、哪里的细节该留」，而不是无脑降质量。实测同画质下体积约为普通模式的 1/4，SSIM 仅微降（画质优先档 SSIM≈0.99，感知优先档 SSIM≈0.955）。质量滑块托底 ≥92，避免压出激进小图。
+  </div>
+
+  <h3>2. 老电脑也照顾到了</h3>
+  <img src="./assets/article-447/04-compat.png" alt="新电脑老电脑都照顾到">
+  <p>少数老显卡机器（OpenGL 版本太老）可能打不开图形界面。v4.4.7 做了两件事：</p>
+  <ul>
+    <li><strong>崩溃兜底</strong>——万一开不了，会弹窗并写下启动日志，不再「双击没反应、也不知道为啥」。</li>
+    <li><strong>拖图脚本</strong>——包里带一个 <span class="kbd">拖图片到我-压缩.bat</span>，把照片拖上去就压，完全不依赖界面，老电脑照样用。</li>
+  </ul>
+  <div class="note bai">
+    <span class="lab">小白说</span>
+    新电脑双击就用；真遇到老机器开不了界面，把图往那个 .bat 文件上一拖，照样压。
+  </div>
+  <div class="note pro">
+    <span class="lab">内行看</span>
+    GUI 走 egui/OpenGL；CLI 路径零 GL 依赖，是纯 Rust 后端直跑。后续还会补一个 ~40MB 的软渲染兼容包（Mesa llvmpipe），让老 OpenGL 机器也能开界面，主包零负担、只对少数目标用户生效。
+  </div>
+
+  <h3>3. 界面更稳</h3>
+  <p>修掉了某些系统字体下界面出现「小方框」的问题（emoji 变体选择器在部分字体无字形）。现在界面纯文字 + 基础符号，跨机器一致、不抽风。</p>
+
+  <h2>三、和别的压缩软件有什么不同</h2>
+  <img src="./assets/article-447/03-diff.png" alt="凭什么不一样">
+
+  <h3>小白视角：你日常那几种，坑在哪</h3>
+  <ul>
+    <li><strong>微信自带压缩</strong>：发出去被平台二次压缩，越压越糊，而且你完全掌控不了。</li>
+    <li><strong>美图秀秀 / 格式工厂之类</strong>：参数一大堆看不懂，容易压过头（糊）或压不下来（还是大）。</li>
+    <li><strong>在线压缩网站</strong>：照片要上传到别人服务器，隐私照片有泄露风险，还得联网、等上传。</li>
+  </ul>
+  <div class="note bai">
+    <span class="lab">小白说</span>
+    本工具是<strong>本地一键、画质可控、不二压、不联网</strong>——你压成什么样，就是什么样，发平台不会被偷偷再压糊。
+  </div>
+
+  <h3>内行视角：编码内核真的不是凑数</h3>
+  <img src="./assets/article-447/05-core.png" alt="内核给内行看">
+  <ul>
+    <li><strong>MozJPEG Annex-K 量化表</strong>：专业 JPEG 编码器，比特效率高于标准 libjpeg，同样体积画质更好。</li>
+    <li><strong>MssimTuned 感知量化</strong>：质量由感知指标驱动，而非盲压；该省的码率省、该留的细节留。</li>
+    <li><strong>4:4:4 全色度</strong>：不丢色度细节，避免彩色边缘泛绿 / 泛红（很多工具默认 4:2:0 偷偷丢颜色）。</li>
+    <li><strong>CAS 锐化 + 二分逼近目标体积</strong>：先高质量直出，超安全线才降质量，保证「画质优先」而非「为小而小」。</li>
+    <li><strong>纯本地 Rust、零依赖</strong>：不联网、不传图、隐私安全；原生二进制，Mac / Win 双击即用，速度靠并行拉满。</li>
+  </ul>
+
+  <h2>四、三步上手</h2>
+  <ul>
+    <li><strong>下载</strong>对应系统版本，解压。</li>
+    <li><strong>拖图进窗口</strong>（或老电脑用 .bat），选档位：日常发圈选「社交 · 微信画质优先」；要更小选「小而美 · 感知优先」。</li>
+    <li><strong>点开始</strong>，压缩完的图在原图旁边，体积立减，画质肉眼几乎一样。</li>
+  </ul>
+
+  <div class="dl">
+    <span class="tag">下载</span><br>
+    🍎 Mac 版：<a href="https://wwbfk.lanzoub.com/i5SFJ43zf5be">https://wwbfk.lanzoub.com/i5SFJ43zf5be</a><br>
+    🪟 Win 版：<a href="https://wwbfk.lanzoub.com/iV7wX43zf67g">https://wwbfk.lanzoub.com/iV7wX43zf67g</a><br>
+    <span style="font-size:13px;color:var(--mist)">（蓝奏云，国内下载快；GitHub Release 备用）</span>
+  </div>
+
+  <p class="lead">一句话总结：<strong>本地、隐私、画质可控</strong>的图片压缩工具，v4.4.7 把「感知优先」做成了小白也能秒懂的档位，老电脑也有兜底——又小，又清晰，这才是压缩该有的样子。</p>
+
+  <div class="foot">星TAP 图片高速压缩 · v4.4.7 · 纯本地 Rust 实现 · Mac / Win 原生</div>
+
+</div>
+</body>
+</html>

@@ -230,6 +230,6 @@ AI 调用前可用 `--capabilities` 获取当前版本支持的完整参数 sche
 ## 下载
 
 - 国内蓝奏云镜像（推荐，下载更快）：
-  - 🍎 Mac：https://wwbfk.lanzoub.com/ipFko43sfrmf
-  - 🪟 Win：https://wwbfk.lanzoub.com/iBByf43sfqhe
+  - 🍎 Mac：https://wwbfk.lanzoub.com/i5SFJ43zf5be
+  - 🪟 Win：https://wwbfk.lanzoub.com/iV7wX43zf67g
 - GitHub Release（备用）：https://github.com/cscb603/StarTap-Image-Shrinking-Tool/releases/tag/v4.4.7
