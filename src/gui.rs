@@ -554,10 +554,10 @@ impl eframe::App for ImageCompressorApp {
         }
 
         egui::TopBottomPanel::top("header_panel")
-            .exact_height(120.0)
+            .exact_height(88.0)
             .frame(
                 egui::Frame::new()
-                    .inner_margin(egui::Margin::symmetric(20, 15))
+                    .inner_margin(egui::Margin::symmetric(20, 10))
                     .fill(egui::Color32::from_rgb(255, 255, 255)),
             )
             .show(ctx, |ui| {
@@ -583,10 +583,10 @@ impl eframe::App for ImageCompressorApp {
             });
 
         egui::TopBottomPanel::bottom("status_panel")
-            .exact_height(108.0)
+            .exact_height(90.0)
             .frame(
                 egui::Frame::new()
-                    .inner_margin(egui::Margin::symmetric(20, 15))
+                    .inner_margin(egui::Margin::symmetric(20, 12))
                     .fill(egui::Color32::from_rgb(255, 255, 255))
                     .stroke(egui::Stroke::new(
                         1.0,
@@ -669,9 +669,12 @@ impl eframe::App for ImageCompressorApp {
                         if self.processed_count > 0 {
                             ui.add_space(4.0);
                             ui.label(
-                                egui::RichText::new(format!("已自动：{}", self.optimization_summary()))
-                                    .size(10.0)
-                                    .color(egui::Color32::from_rgb(100, 116, 139)),
+                                egui::RichText::new(format!(
+                                    "已自动：{}",
+                                    self.optimization_summary()
+                                ))
+                                .size(10.0)
+                                .color(egui::Color32::from_rgb(100, 116, 139)),
                             );
                         }
                     }
@@ -697,11 +700,12 @@ impl eframe::App for ImageCompressorApp {
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
-                    .inner_margin(egui::Margin::symmetric(20, 10))
+                    .inner_margin(egui::Margin::symmetric(15, 10))
                     .fill(egui::Color32::from_rgb(248, 250, 252)),
             )
             .show(ctx, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| {
+                egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
                     ui.add_space(5.0);
 
                     if self.processing {
@@ -772,12 +776,15 @@ impl eframe::App for ImageCompressorApp {
                             .color(egui::Color32::from_rgb(37, 99, 235)),
                                         );
                                         ui.add_space(10.0);
-                                        ui.label(
-                                            egui::RichText::new(
-                                                "Q96·4:4:4·CAS自然锐化 | 卡平台甜点防二压 | 色彩饱满",
+                                        ui.add(
+                                            egui::Label::new(
+                                                egui::RichText::new(
+                                                    "Q96·4:4:4·CAS自然锐化 | 卡平台甜点防二压 | 色彩饱满",
+                                                )
+                                                .size(11.0)
+                                                .color(egui::Color32::from_rgb(100, 116, 139)),
                                             )
-                                            .size(11.0)
-                                            .color(egui::Color32::from_rgb(100, 116, 139)),
+                                            .wrap(),
                                         );
                                     });
                                     ui.add_space(10.0);
@@ -986,12 +993,15 @@ impl eframe::App for ImageCompressorApp {
                                                 self.config.keep_original_colorspace = keep;
                                             });
                                             ui.add_space(2.0);
-                                            ui.label(
-                                                egui::RichText::new(
-                                                    "不勾选：自动转标准 sRGB，社交分享/跨设备色彩一致；勾选：保留相机原广色域（仅本机/专业软件可正确显示）",
+                                            ui.add(
+                                                egui::Label::new(
+                                                    egui::RichText::new(
+                                                        "不勾选：自动转标准 sRGB，社交分享/跨设备色彩一致\n勾选：保留相机原广色域（仅本机/专业软件可正确显示）",
+                                                    )
+                                                    .size(10.5)
+                                                    .color(egui::Color32::from_rgb(148, 163, 184)),
                                                 )
-                                                .size(10.5)
-                                                .color(egui::Color32::from_rgb(148, 163, 184)),
+                                                .wrap(),
                                             );
                                         }
                                         _ => {
@@ -1049,23 +1059,18 @@ impl eframe::App for ImageCompressorApp {
                                                             "普通",
                                                         );
                                                     });
-                                                ui.add_space(10.0);
-                                                ui.label(
+                                            });
+                                            ui.add_space(6.0);
+                                            ui.add(
+                                                egui::Label::new(
                                                     egui::RichText::new(
-                                                        "长边/质量/目标大小在「自定义参数」面板设置",
+                                                        "长边/质量/目标大小在「自定义参数」面板设置\n选「小而美·感知优先」= 感知量化表+显著性锐化+智能降噪：同体积更耐看、同画质更小",
                                                     )
                                                     .size(11.0)
                                                     .color(egui::Color32::from_rgb(148, 163, 184)),
-                                                );
-                                                ui.add_space(2.0);
-                                                ui.label(
-                                                    egui::RichText::new(
-                                                        "选「小而美·感知优先」= 感知量化表+显著性锐化+智能降噪：同体积更耐看、同画质更小",
-                                                    )
-                                                    .size(10.5)
-                                                    .color(egui::Color32::from_rgb(148, 163, 184)),
-                                                );
-                                            });
+                                                )
+                                                .wrap(),
+                                            );
                                         }
                                     }
 
@@ -1152,7 +1157,7 @@ impl eframe::App for ImageCompressorApp {
                                 ui.vertical(|ui| {
                                     egui::Grid::new("adv_grid")
                                         .num_columns(2)
-                                        .spacing([25.0, 12.0])
+                                        .spacing([15.0, 12.0])
                                         .show(ui, |ui| {
                                             ui.label(
                                                 egui::RichText::new("长边限制 (px):")
@@ -1287,12 +1292,15 @@ impl eframe::App for ImageCompressorApp {
                                         }
                                     });
 
-                                    ui.label(
-                                        egui::RichText::new(
-                                            "色彩：自动转标准 sRGB（P3 / Adobe RGB 广色域自动校正，分享不偏色）；「高清存档」可勾选保留原色域",
+                                    ui.add(
+                                        egui::Label::new(
+                                            egui::RichText::new(
+                                                "色彩：自动转标准 sRGB（P3 / Adobe RGB 广色域自动校正，分享不偏色）\n「高清存档」可勾选保留原色域",
+                                            )
+                                            .size(11.0)
+                                            .color(egui::Color32::from_rgb(148, 163, 184)),
                                         )
-                                        .size(11.0)
-                                        .color(egui::Color32::from_rgb(148, 163, 184)),
+                                        .wrap(),
                                     );
                                 });
                             });
@@ -1519,11 +1527,7 @@ impl eframe::App for ImageCompressorApp {
                 .show(ctx, |ui| {
                     ui.vertical_centered(|ui| {
                         ui.add_space(10.0);
-                        ui.label(
-                            egui::RichText::new("图片高速压缩工具")
-                                .size(20.0)
-                                .strong(),
-                        );
+                        ui.label(egui::RichText::new("图片高速压缩工具").size(20.0).strong());
                         ui.add_space(10.0);
                         ui.label(format!("版本: {}", self.about_version));
                         ui.add_space(10.0);

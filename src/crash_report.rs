@@ -113,8 +113,11 @@ pub fn install() {
         .ok();
     let _ = CRASH_FILE.set(Mutex::new(file));
 
-    append_line(&format!("=== 启动于 {} | exe={:?} ===", timestamp_now(),
-        std::env::current_exe().ok()));
+    append_line(&format!(
+        "=== 启动于 {} | exe={:?} ===",
+        timestamp_now(),
+        std::env::current_exe().ok()
+    ));
 
     // panic hook：连 panic 也落盘（有些失败是 panic 不是 Return Err）
     std::panic::set_hook(Box::new(|info| {
@@ -134,7 +137,10 @@ pub fn install() {
         #[cfg(windows)]
         show_message_box(
             "程序崩溃",
-            &format!("程序遇到未预期错误并已停止。\n\n{}\n\n详细原因已保存到同目录《启动失败日志.txt》", payload),
+            &format!(
+                "程序遇到未预期错误并已停止。\n\n{}\n\n详细原因已保存到同目录《启动失败日志.txt》",
+                payload
+            ),
         );
     }));
 

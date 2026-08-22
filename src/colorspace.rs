@@ -118,7 +118,15 @@ impl Trc {
                 let frac = pos - i as f32;
                 t[i] * (1.0 - frac) + t[i + 1] * frac
             }
-            Trc::Parametric { g, a, b, c, d, e, f } => {
+            Trc::Parametric {
+                g,
+                a,
+                b,
+                c,
+                d,
+                e,
+                f,
+            } => {
                 if x >= *d {
                     let base = a * x + b;
                     if base <= 0.0 {
@@ -167,7 +175,8 @@ fn be_u32(d: &[u8], off: usize) -> Option<u32> {
 
 #[inline]
 fn be_u16(d: &[u8], off: usize) -> Option<u16> {
-    d.get(off..off + 2).map(|s| u16::from_be_bytes([s[0], s[1]]))
+    d.get(off..off + 2)
+        .map(|s| u16::from_be_bytes([s[0], s[1]]))
 }
 
 /// s15Fixed16Number → f32。
@@ -679,7 +688,15 @@ fn para_srgb_tag() -> Vec<u8> {
     d.extend_from_slice(&[0u8; 4]);
     d.extend_from_slice(&3u16.to_be_bytes()); // function type 3
     d.extend_from_slice(&[0u8; 2]); // reserved
-    for v in [2.4f32, 1.0 / 1.055, 0.055 / 1.055, 1.0 / 12.92, 0.04045, 0.0, 0.0] {
+    for v in [
+        2.4f32,
+        1.0 / 1.055,
+        0.055 / 1.055,
+        1.0 / 12.92,
+        0.04045,
+        0.0,
+        0.0,
+    ] {
         d.extend_from_slice(&to_s15f16(v).to_be_bytes());
     }
     d
@@ -720,7 +737,7 @@ fn text_tag(s: &str) -> Vec<u8> {
 /// 浏览器按标准 sRGB 解释像素，不再因残留广色域标签而偏色。
 pub fn embed_jpeg_srgb_profile(data: &[u8], icc: &[u8]) -> Vec<u8> {
     // 必须是 JPEG（以 SOI FFD8 开头）
-    if data.len() < 4 || &data[0..2] != &[0xFF, 0xD8] {
+    if data.len() < 4 || data[0..2] != [0xFF, 0xD8] {
         return data.to_vec();
     }
     let icc_chunk = build_jpeg_icc_segment(icc);
@@ -811,13 +828,20 @@ mod tests {
         assert_eq!(&icc[36..40], b"acsp", "缺少 acsp 签名");
         assert_eq!(&icc[16..20], b"RGB ");
         assert_eq!(&icc[20..24], b"XYZ ");
-        assert!(icc.len() < 800, "profile 应保持小巧，实际 {} 字节", icc.len());
+        assert!(
+            icc.len() < 800,
+            "profile 应保持小巧，实际 {} 字节",
+            icc.len()
+        );
         for sig in [
             b"desc", b"wtpt", b"rXYZ", b"gXYZ", b"bXYZ", b"rTRC", b"gTRC", b"bTRC", b"cprt",
         ] {
             assert!(find_tag(&icc, sig).is_some(), "tag {:?} 找不到", sig);
         }
-        assert_eq!(profile_description(&icc).as_deref(), Some("sRGB IEC61966-2.1"));
+        assert_eq!(
+            profile_description(&icc).as_deref(),
+            Some("sRGB IEC61966-2.1")
+        );
     }
 
     #[test]
@@ -1001,9 +1025,7 @@ mod tests {
         for v in [0u8, 32, 64, 96, 128, 160, 192, 224, 255] {
             let got = t.apply_pixel(v, v, v);
             assert!(
-                (got[0] as i32 - v as i32).abs() <= 1
-                    && got[0] == got[1]
-                    && got[1] == got[2],
+                (got[0] as i32 - v as i32).abs() <= 1 && got[0] == got[1] && got[1] == got[2],
                 "灰 {v} 转换后应仍是同值中性灰，实际 {got:?}"
             );
         }
@@ -1099,7 +1121,11 @@ mod tests {
                 (got[0] as i32 - 255).abs() <= 4 && got[1] <= 6 && got[2] <= 6,
                 "系统 P3 profile 下纯红应转回约 (255,0,0)，实际 {got:?}"
             );
-            assert_eq!(t.apply_pixel(255, 255, 255), [255, 255, 255], "白点必须守恒");
+            assert_eq!(
+                t.apply_pixel(255, 255, 255),
+                [255, 255, 255],
+                "白点必须守恒"
+            );
             let gray = t.apply_pixel(128, 128, 128);
             assert!(
                 gray[0] == gray[1] && gray[1] == gray[2],
@@ -1114,7 +1140,11 @@ mod tests {
                 (got[0] as i32 - 255).abs() <= 4 && got[1] <= 6 && got[2] <= 6,
                 "系统 AdobeRGB profile 下纯红应转回约 (255,0,0)，实际 {got:?}"
             );
-            assert_eq!(t.apply_pixel(255, 255, 255), [255, 255, 255], "白点必须守恒");
+            assert_eq!(
+                t.apply_pixel(255, 255, 255),
+                [255, 255, 255],
+                "白点必须守恒"
+            );
         }
     }
 
@@ -1131,7 +1161,7 @@ mod tests {
     fn embed_jpeg_icc_replaces_existing_and_keeps_rest() {
         // 构造一个最小 JPEG：SOI + APP1(EXIF 占位) + SOS + 数据 + EOI
         let mut jpeg = vec![0xFF, 0xD8]; // SOI
-        // APP1: FF E1 0006 4141 4141 (len=6 -> 4 bytes data "AAAA")
+                                         // APP1: FF E1 0006 4141 4141 (len=6 -> 4 bytes data "AAAA")
         jpeg.extend_from_slice(&[0xFF, 0xE1, 0x00, 0x06, 0x41, 0x41, 0x41, 0x41]);
         // 已有的 APP2 ICC_PROFILE 段（应被移除）
         let mut old_icc = vec![0xFF, 0xE2, 0x00, 0x10]; // len=16
@@ -1151,7 +1181,9 @@ mod tests {
         assert_eq!(&out[0..2], &[0xFF, 0xD8]);
         // 2) 旧的 ICC 段必须被移除：不应再出现「FF E2 + 旧长度 + ICC_PROFILE 签名」
         assert!(
-            !out.windows(14).any(|w| w[0] == 0xFF && w[1] == 0xE2 && w[2..4] == old_icc[2..4]
+            !out.windows(14).any(|w| w[0] == 0xFF
+                && w[1] == 0xE2
+                && w[2..4] == old_icc[2..4]
                 && &w[4..16] == b"ICC_PROFILE\0"),
             "旧的 ICC 段必须被替换掉"
         );
@@ -1162,9 +1194,15 @@ mod tests {
             "应恰好存在一个 sRGB ICC 段（旧的已替换）"
         );
         // 4) APP1 EXIF 仍保留（"AAAA" 数据段在）
-        assert!(out.windows(4).any(|w| w == &[0x41, 0x41, 0x41, 0x41]), "EXIF 必须保留");
+        assert!(
+            out.windows(4).any(|w| w == &[0x41, 0x41, 0x41, 0x41]),
+            "EXIF 必须保留"
+        );
         // 5) SOS 后的压缩数据保留
-        assert!(out.windows(2).any(|w| w == &[0xAB, 0xCD]), "压缩数据必须保留");
+        assert!(
+            out.windows(2).any(|w| w == &[0xAB, 0xCD]),
+            "压缩数据必须保留"
+        );
         // 6) 仍能解析出 sRGB profile
         assert!(IccTransform::from_icc(&srgb).is_none());
     }
