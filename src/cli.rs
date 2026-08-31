@@ -331,15 +331,19 @@ impl CliUsageMode {
 pub fn platform_preset(platform: &str) -> Option<(u32, u8, u32, bool)> {
     match platform.to_lowercase().as_str() {
         // 保守：短边≤1080 用长边上限 1080 直接卡死，兼容所有微信版本
-        "wechat" => Some((1080, 92, 900, true)),
+        "wechat" => Some((1080, 94, 900, true)),
         // iOS 8.0.64+ 宽幅：长边≤2560，体积线放宽到 2000KB
-        "wechat-new" => Some((2560, 90, 2000, true)),
+        "wechat-new" => Some((2560, 92, 2000, true)),
+        // QQ 相册 / QQ 群相册（v4.4.7 新增）：
+        // 腾讯客服口径单张 ≤20MB、单次 ≤300 张；实测共识是宽度 >2000px 会被统一缩放（约 1920 宽）。
+        // → 长边死守 1920 绕开缩放触发线，体积线取 2MB 舒适区。
+        "qq" => Some((1920, 94, 2000, true)),
         // 竖版 3:4：高≤1660（宽1242），体积线 4500KB（官方单图≤5MB）
-        "xiaohongshu" => Some((1660, 92, 4500, true)),
+        "xiaohongshu" => Some((1660, 94, 4500, true)),
         // 4:5：宽≤1080（长边封顶 1080 即保证宽≤1080），体积线建议≤1000KB
-        "instagram" => Some((1080, 90, 1000, true)),
-        // 通用（中画幅/网盘/非社交渠道）：长边 2560、Q92、2MB 线；不强转 sRGB（保留原色域）
-        "general" => Some((2560, 92, 2000, false)),
+        "instagram" => Some((1080, 92, 1000, true)),
+        // 通用（中画幅/网盘/非社交渠道）：长边 2560、Q94、2MB 线；不强转 sRGB（保留原色域）
+        "general" => Some((2560, 94, 2000, false)),
         _ => None,
     }
 }
@@ -354,6 +358,9 @@ pub fn platform_preset_max(platform: &str) -> Option<(u32, u8, u32, bool)> {
         "wechat" => Some((1080, 96, 900, true)),
         // iOS 新宽幅：2560 长边，2MB 线
         "wechat-new" => Some((2560, 95, 2000, true)),
+        // QQ 相册画质优先（摄影学员交群相册作业）：长边同样死守 1920 不触发平台缩放，
+        // Q96 + 4:4:4 + CAS 顶满画质预算；4.9MB 线远低于 20MB 硬上限，上传快不被额外压。
+        "qq" => Some((1920, 96, 4900, true)),
         // 小红书：官方单图 ≤5MB，竖版 1242×1660 主流 → 长边 1660 + 4.5MB 安全线
         "xiaohongshu" => Some((1660, 96, 4500, true)),
         "instagram" => Some((1080, 95, 1000, true)),
@@ -382,9 +389,19 @@ pub fn apply_platform_preset(cfg: &mut xtap_compress::AppConfig, platform: &str)
             cfg.color_space = ColorSpace::ConvertToSRGB;
         }
     }
+    // 与安卓 build_config 完全对齐（三调用点 GUI/CLI/JSON 共用，防止漂移）：
+    // - 画质优先(max)：4:4:4 + CAS 锐化补偿 0.35
+    // - 普通(normal)：4:4:4 满色度（不再砍色度导致体积过小，体积明显 >300KB）
+    // - 小而美(perceptual)：4:2:0 省码率、刻意小，符合「省空间」定位
     if is_max {
         cfg.subsampling = "444".to_string();
         cfg.cas_strength = 0.35;
+    } else if cfg.quality_mode == "perceptual" {
+        cfg.subsampling = "420".to_string();
+        cfg.cas_strength = 0.0;
+    } else {
+        cfg.subsampling = "444".to_string();
+        cfg.cas_strength = 0.0;
     }
 }
 

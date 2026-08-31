@@ -269,6 +269,7 @@ impl ImageCompressorApp {
         // 平台防二压
         match self.config.platform.as_str() {
             "wechat" | "wechat-new" => items.push("微信防二压"),
+            "qq" => items.push("QQ相册防二压"),
             "xiaohongshu" => items.push("小红书防二压"),
             "instagram" => items.push("Ins 防二压"),
             _ => {}
@@ -729,6 +730,7 @@ impl eframe::App for ImageCompressorApp {
                                     let plat_label = match self.config.platform.as_str() {
                                         "wechat" => "微信 (全版本)",
                                         "wechat-new" => "微信-new (iOS 新)",
+                                        "qq" => "QQ 相册 / 群相册",
                                         "xiaohongshu" => "小红书",
                                         "instagram" => "Instagram",
                                         "general" => "通用 (中画幅)",
@@ -881,6 +883,7 @@ impl eframe::App for ImageCompressorApp {
                                                     match self.config.platform.as_str() {
                                                         "wechat" => "微信 (全版本)",
                                                         "wechat-new" => "微信-new (iOS 新)",
+                                                        "qq" => "QQ 相册 / 群相册",
                                                         "xiaohongshu" => "小红书",
                                                         "instagram" => "Instagram",
                                                         "general" => "通用 (中画幅)",
@@ -902,6 +905,11 @@ impl eframe::App for ImageCompressorApp {
                                                             &mut self.config.platform,
                                                             "wechat-new".to_string(),
                                                             "微信-new (iOS 新)",
+                                                        );
+                                                        ui.selectable_value(
+                                                            &mut self.config.platform,
+                                                            "qq".to_string(),
+                                                            "QQ 相册 / 群相册",
                                                         );
                                                         ui.selectable_value(
                                                             &mut self.config.platform,

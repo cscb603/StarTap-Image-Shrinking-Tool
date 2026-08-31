@@ -5,7 +5,7 @@
 set -e
 
 APP_NAME="图片高速压缩"
-VERSION="4.4.6"
+VERSION="4.4.8"
 APP_DIR="${APP_NAME}.app"
 BINARY_NAME="ImageCompressor"
 
@@ -94,10 +94,34 @@ echo "App Bundle 内容:"
 ls -la "${APP_DIR}/Contents/MacOS/"
 ls -la "${APP_DIR}/Contents/Resources/"
 
+# 10. 打包发布 zip（含使用说明），UTF-8 文件名，避免中文乱码
+echo "📦 打包发布 zip..."
+ZIP_NAME="星TAP图片高速压缩_v${VERSION}_Mac.zip"
+rm -f "${ZIP_NAME}"
+# 随包附带使用说明 + Mac 首次打开必看
+cp "使用说明_v${VERSION}.txt" "首次打开必看.txt" 2>/dev/null || cp "使用说明_v${VERSION}.txt" "首次打开必看.txt"
+# 用 Python zipfile 强制 UTF-8（系统 zip 在含中文名时易乱码）
+python3 - "$APP_DIR" "$ZIP_NAME" "使用说明_v${VERSION}.txt" "首次打开必看.txt" <<'PY'
+import sys, zipfile, os
+app, zipname, readme, firstopen = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+with zipfile.ZipFile(zipname, "w", zipfile.ZIP_DEFLATED) as z:
+    for root, _, files in os.walk(app):
+        for f in files:
+            p = os.path.join(root, f)
+            z.write(p, os.path.relpath(p, "."))
+    if os.path.exists(readme):
+        z.write(readme, os.path.basename(readme))
+    if os.path.exists(firstopen):
+        z.write(firstopen, os.path.basename(firstopen))
+print("   zip 内含:", z.namelist()[:6], "...")
+PY
+echo "✅ 发布包：${ZIP_NAME} ($(du -h "${ZIP_NAME}" | cut -f1))"
+
 echo ""
 echo "======================================"
 echo "✅ 构建完成！"
 echo "======================================"
 echo "📱 App 位置：${APP_DIR}"
+echo "📦 发布 zip：${ZIP_NAME}"
 echo "🎉 可以使用了！"
 echo ""
